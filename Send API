@@ -94,26 +94,26 @@ return true
 function Hop()
     local JobIds = {}
 
-    for Y = math.random(1, math.random(40, 75)), 100, 1 do
+    for Y = 1, 100 do
         local d = game.ReplicatedStorage.__ServerBrowser:InvokeServer(Y)
 
         for JobId, Server in next, d do
             if tonumber(Server.Count) and tonumber(Server.Count) < 12 then
                 table.insert(JobIds, JobId)
 
-                print(JobId)
-                warn(
+               -- print(JobId)
+                --[[warn(
                     "Region: " .. tostring(Server.Region) ..
                     " | Count: " .. tostring(Server.Count) ..
                     " | Bounty: " .. tostring(Server.Bounty)
-                )
+                )]]
             end
         end
     end
 
     if #JobIds > 0 then
         local RandomJobId = JobIds[math.random(1, #JobIds)]
-
+print(#JobIds)
         print("Selected JobId: " .. RandomJobId)
 
         game.ReplicatedStorage.__ServerBrowser:InvokeServer("teleport", RandomJobId)
@@ -236,7 +236,7 @@ SendEvent("Fruit",b.Name,b:GetDebugId())
     end
 
     end
-if tick()-JoinTick > 12 then
+if tick()-JoinTick > 7 then
     warn("Hop")
 Hop()
 
