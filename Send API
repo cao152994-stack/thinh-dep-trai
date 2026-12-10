@@ -1,0 +1,245 @@
+
+
+
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+
+local API = "https://fruit-api.cao152994.workers.dev"
+local JoinTick = tick()
+spawn(function()
+    while task.wait() do
+if Player.Neutral == true then
+game.ReplicatedStorage.Remotes.CommF_:InvokeServer("SetTeam2","Marines")
+JoinTick = tick()
+break
+    end
+    end
+end)
+local Character = Player.Character or Player.CharacterAdded:Wait()
+-- Bộ nhớ chống trùng
+local SentEvents = {}
+local Sending = {}
+
+local function SendEvent(eventName, value, instance)
+
+    -- Instance khác nhau được tính là Event riêng
+    -- Không có Instance thì chống trùng theo EventName
+    local key = instance or eventName
+
+    if SentEvents[key] or Sending[key] then
+        return false
+    end
+
+    Sending[key] = true
+
+    local data = {
+        EventId = HttpService:GenerateGUID(false),
+        EventName = eventName,
+        Time = DateTime.now().UnixTimestampMillis,
+        Player = #Players:GetPlayers(),
+        Value = value,
+        JobId = game.JobId,
+        PlaceId = game.PlaceId
+    }
+
+    local success, response = pcall(function()
+        return request({
+            Url = API .. "/set",
+            Method = "POST",
+            Headers = {
+                ["Content-Type"] = "application/json"
+            },
+            Body = HttpService:JSONEncode(data)
+        })
+    end)
+
+    Sending[key] = nil
+
+    if not success then
+        warn("Send failed:", eventName, response)
+        return false
+    end
+
+    if response.StatusCode < 200 or response.StatusCode >= 300 then
+        warn("HTTP Error:", response.StatusCode)
+        return false
+    end
+
+    SentEvents[key] = true
+
+    warn("Event sent:", eventName)
+
+    return true
+end
+
+function IsNight()
+
+local ClockTime = game.Lighting.ClockTime
+if ClockTime >=18 or ClockTime < 6 then
+    return true
+else
+    return false
+end
+
+    end
+
+function FullMoon()
+if game.Lighting:GetAttribute("MoonPhase") == 5 and IsNight() then
+return true
+    end
+    return false
+    end
+function Hop()
+    local JobIds = {}
+
+    for Y = math.random(1, math.random(40, 75)), 100, 1 do
+        local d = game.ReplicatedStorage.__ServerBrowser:InvokeServer(Y)
+
+        for JobId, Server in next, d do
+            if tonumber(Server.Count) and tonumber(Server.Count) < 12 then
+                table.insert(JobIds, JobId)
+
+                print(JobId)
+                warn(
+                    "Region: " .. tostring(Server.Region) ..
+                    " | Count: " .. tostring(Server.Count) ..
+                    " | Bounty: " .. tostring(Server.Bounty)
+                )
+            end
+        end
+    end
+
+    if #JobIds > 0 then
+        local RandomJobId = JobIds[math.random(1, #JobIds)]
+
+        print("Selected JobId: " .. RandomJobId)
+
+        game.ReplicatedStorage.__ServerBrowser:InvokeServer("teleport", RandomJobId)
+    else
+        warn("No suitable servers found!")
+    end
+end
+ 
+function FindFruit()
+    local Fruits = {}
+for i,fruit in pairs(workspace:GetChildren()) do
+if (fruit:IsA("Model") or fruit:IsA("Tool")) and  fruit:FindFirstChild("Handle") and fruit.Name:find("Fruit") then
+table.insert(Fruits,fruit)
+    end
+    end
+    return Fruits
+    end
+
+
+local CollectionService = game:GetService("CollectionService")
+
+
+
+local function berryModel(cf)
+
+for i,b in pairs(cf:GetChildren()) do
+if b:IsA("Model") and b:FindFirstChildWhichIsA("ProximityPrompt") then
+return b
+    end
+    end
+
+    end
+
+function berry()
+    local bushes = CollectionService:GetTagged("BerryBush")
+    local Berrys = {}
+
+    for _, bush in pairs(bushes) do
+        local attrs = bush:GetAttributes()
+
+     
+
+        for name, value in pairs(attrs) do
+      
+
+Berrys[value] = bush.Parent
+ 
+
+                
+            
+        end
+    end
+
+    return Berrys
+end
+
+local function Boss(NameBoss)
+for i,boss in pairs({workspace.Enemies:GetChildren(),game.ReplicatedStorage:GetChildren()}) do
+if boss:IsA("Model") and boss.Name == NameBoss and boss:FindFirstChildWhichIsA("Humanoid") then
+return boss
+    end
+    end
+    end
+
+function TweenP(Y)
+local Character = Player.Character
+
+if not Character.HumanoidRootPart:FindFirstChild("BV") then
+local BV = Instance.new("BodyVelocity",Character.HumanoidRootPart)
+BV.Name ="BV"
+BV.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
+BV.Velocity = Vector3.zero
+	end
+
+
+local Speed = 200
+ local CurrentPosition = Character.HumanoidRootPart.Position
+local Dis = (CurrentPosition-Y).Magnitude
+local Time = Dis/Speed
+
+game.TweenService:Create(Character.HumanoidRootPart, TweenInfo.new(Time,Enum.EasingStyle.Linear,Enum.EasingDirection.In), {CFrame = CFrame.new(Y)}):Play()
+
+    end
+
+function NoClip()
+local Character = Player.Character
+if not Character then return end
+
+for i,p in pairs(Character:GetDescendants()) do
+if p:IsA("BasePart") then
+p.CanCollide = false
+	end
+	end
+ 	end
+game.RunService.Heartbeat:Connect(NoClip)
+
+
+
+
+
+
+
+
+
+
+while task.wait() do
+
+     if next(berry()) ~= nil   then
+ for berryname, bush in pairs(berry()) do
+        SendEvent("Berry", berryname, bush.Name)
+    end
+        end
+   if FullMoon() then
+SendEvent("Full Moon",FullMoon())
+    end
+if #FindFruit() > 0 then
+for i,b in pairs(FindFruit()) do
+
+SendEvent("Fruit",b.Name,b:GetDebugId())
+    end
+
+    end
+if tick()-JoinTick > 12 then
+    warn("Hop")
+Hop()
+
+    end
+
+end
